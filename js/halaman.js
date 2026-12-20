@@ -19,8 +19,9 @@
     return '<div class="' + (o.lebar ? 'md:col-span-2' : '') + '"><label class="lbl" for="' + id + '">' + esc(label) + wajib + '</label>' + inp + (o.bantu ? '<p class="text-xs text-slate-500 mt-1">' + o.bantu + '</p>' : '') + '</div>';
   }
   function kepala(judul, jumlah, sub, tombol) {
-    return '<div class="card p-4 md:p-5 mb-4 flex flex-col md:flex-row md:items-center gap-3 md:justify-between"><div class="min-w-0"><div class="flex items-center gap-3 flex-wrap"><h1 class="text-xl md:text-2xl font-bold text-slate-900">' + esc(judul) + '</h1>' + (jumlah ? '<span class="pill-info">' + esc(jumlah) + '</span>' : '') + '</div>' + (sub ? '<p class="text-sm text-slate-600 mt-1">' + esc(sub) + '</p>' : '') + '</div><div class="flex gap-2 md:shrink-0">' + tombol + '</div></div>';
+    return '<div class="card p-4 md:p-5 mb-4 flex flex-col md:flex-row md:items-center gap-3 md:justify-between"><div class="min-w-0"><div class="flex items-center gap-3 flex-wrap"><h1 class="text-xl md:text-2xl font-bold text-slate-900">' + esc(judul) + '</h1>' + (jumlah ? '<span class="pill-info">' + esc(jumlah) + '</span>' : '') + '</div>' + (sub ? '<p class="text-sm text-slate-600 mt-1">' + esc(sub) + '</p>' : '') + '</div><div class="flex flex-wrap gap-2 md:shrink-0">' + tombol + '</div></div>';
   }
+  var BTN_CACHE = '<button type="button" class="btn-secondary flex-1 md:flex-none" data-aksi="bersih-cache" title="Buang cache seluruh aplikasi (data di Sheets tidak dihapus)">' + ic('eraser') + '<span>Bersihkan Cache</span></button>';
   var BTN_SEGARKAN = '<button type="button" class="btn-secondary !px-3" data-aksi="segarkan" aria-label="Segarkan data" title="Segarkan data">' + ic('refresh-cw') + '</button>';
 
   /* ====================================================================== TABEL 1 */
@@ -188,7 +189,7 @@
     render: function () {
       return Q('getUsers', {}).then(function (d) {
         USERS = d.rows; var nb = USERS.filter(function (u) { return u.baru; }).length;
-        return kepala('Kelola Pengguna', d.total + ' pengguna', nb ? nb + ' pendaftar baru berstatus Tamu menunggu penetapan peran' : 'Atur peran dan status akun pengguna', BTN_SEGARKAN) +
+        return kepala('Kelola Pengguna', d.total + ' pengguna', nb ? nb + ' pendaftar baru berstatus Tamu menunggu penetapan peran' : 'Atur peran dan status akun pengguna', BTN_CACHE + BTN_SEGARKAN) +
           '<div class="relative mb-4"><span class="absolute left-3 top-3 text-slate-400">' + ic('search') + '</span><input id="cariUser" type="search" class="field pl-10" placeholder="Cari nama, email, kantor…" value="' + esc(HST.pengguna.cari) + '" aria-label="Cari pengguna"></div><div id="daftarUser">' + daftarUser() + '</div>';
       });
     }
@@ -211,7 +212,7 @@
     render: function () {
       return Q('getPengumumanAdmin', {}).then(function (d) {
         PENG = d.rows;
-        return kepala('Kelola Pengumuman', PENG.length + ' item', 'Video YouTube, foto kegiatan, dan tata tertib di halaman depan', '<button type="button" class="btn-primary flex-1 md:flex-none" data-aksi="tambah-peng">' + ic('plus') + 'Tambah Pengumuman</button>' + BTN_SEGARKAN) + daftarPeng();
+        return kepala('Kelola Pengumuman', PENG.length + ' item', 'Video YouTube, foto kegiatan, dan tata tertib di halaman depan', '<button type="button" class="btn-primary flex-1 md:flex-none" data-aksi="tambah-peng">' + ic('plus') + 'Tambah Pengumuman</button>' + BTN_CACHE + BTN_SEGARKAN) + daftarPeng();
       });
     }
   };
@@ -251,6 +252,12 @@
       case 'muat-lagi-t1': HST.tabel1.tampil = (HST.tabel1.tampil || (U.mobile() ? 20 : 100)) + (U.mobile() ? 20 : 100); $('#daftarT1').innerHTML = daftarT1(); break;
       case 'muat-lagi-t2': HST.tabel2.tampil = (HST.tabel2.tampil || 20) + 20; $('#daftarT2').innerHTML = daftarT2(); break;
       case 'segarkan': var c = Router.cur.id; segarkan({ tabel1: 'getTabel1Data', tabel2: 'getTabel2Data', pengguna: 'getUsers', 'pengumuman-admin': 'getPengumumanAdmin' }[c]); break;
+      case 'bersih-cache':
+        if (Sesi.me.role !== 'super_user') break;
+        U.konfirmasi('Bersihkan cache seluruh aplikasi? Data di Sheets tidak dihapus dan tidak ada pengguna yang keluar. Semua pengguna akan memuat data terbaru pada akses berikutnya.', 'Bersihkan').then(function (y) {
+          if (!y) return; el.disabled = true;
+          T('bersihkanCacheAdmin', {}).then(function () { Data.hapusSemua(); U.toast('Cache dibersihkan. Memuat data terbaru…', 'ok'); Router.muatUlang(); }, function (er) { U.toast(er.message, 'err'); }).then(function () { el.disabled = false; });
+        }); break;
       case 'tanya-baru': formDiskusi(false); break;
       case 'jawab': formDiskusi(true, cari(ROWS2, 'No_urut_diskusi', id)); break;
       case 'pilih-foto': el.parentElement.querySelector('[data-unggah]').click(); break;
