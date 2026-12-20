@@ -14,6 +14,9 @@
   /* ---------- peran ---------- */
   U.ROLE = { super_user: ['Admin', 'pill-info'], bea_cukai: ['Bea Cukai Halim', 'pill-info'], trakindo: ['PT Trakindo Utama', 'pill-warn'], guest: ['Tamu (read only)', 'pill-gray'] };
   U.badgePeran = function (r) { var x = U.ROLE[r] || [r, 'pill-gray']; return '<span class="' + x[1] + '">' + U.esc(x[0]) + '</span>'; };
+  U.BATAS_UBAH_TR = 3;
+  /** Trakindo tidak dapat mengubah konfirmasi lebih dari 3 hari setelah Tgl Konfirmasi (BC & admin bebas). */
+  U.terkunciTr = function (r, role) { if (role !== 'trakindo' || !r.Tgl_konfirmasi) return false; var h = U.hitungHari(r.Tgl_konfirmasi, ''); return h.n !== null && h.n > U.BATAS_UBAH_TR; };
   U.can = { bc: function (r) { return r === 'bea_cukai' || r === 'super_user'; }, tr: function (r) { return r === 'trakindo' || r === 'super_user'; } };
 
   /* ---------- tanggal & Hari Berjalan (kalender WIB) ---------- */

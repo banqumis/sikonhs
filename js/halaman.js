@@ -35,7 +35,10 @@
   function aksiBaris(r, penuh) {
     var role = Sesi.me.role, b = '<button type="button" class="btn-secondary btn-sm ' + (penuh ? 'flex-1' : '!px-2.5') + '" data-aksi="detail-t1" data-id="' + esc(r.No_urut_brg) + '" aria-label="Lihat detail No. ' + esc(r.No_urut_brg) + '" title="Detail">' + ic('eye') + (penuh ? 'Detail' : '') + '</button>';
     if (U.can.bc(role)) b += '<button type="button" class="btn-secondary btn-sm font-bold ' + (penuh ? 'flex-1' : '') + '" data-aksi="edit-bc" data-id="' + esc(r.No_urut_brg) + '">' + ic('pencil') + 'Edit BC</button>';
-    if (U.can.tr(role)) b += '<button type="button" class="btn-secondary btn-sm font-bold ' + (penuh ? 'flex-1' : '') + '" data-aksi="konfirmasi" data-id="' + esc(r.No_urut_brg) + '">' + ic('badge-check') + (r.Tgl_konfirmasi ? 'Ubah Konfirmasi' : 'Konfirmasi') + '</button>';
+    if (U.can.tr(role)) {
+      if (U.terkunciTr(r, role)) b += '<span class="' + (penuh ? 'flex-1' : '') + '" title="Terkunci: sudah lebih dari ' + U.BATAS_UBAH_TR + ' hari sejak tanggal konfirmasi. Hubungi admin bila perlu koreksi."><button type="button" class="btn-secondary btn-sm font-bold w-full opacity-60 cursor-not-allowed" disabled aria-disabled="true" data-terkunci="1">' + ic('lock') + 'Terkunci</button></span>';
+      else b += '<button type="button" class="btn-secondary btn-sm font-bold ' + (penuh ? 'flex-1' : '') + '" data-aksi="konfirmasi" data-id="' + esc(r.No_urut_brg) + '">' + ic('badge-check') + (r.Tgl_konfirmasi ? 'Ubah Konfirmasi' : 'Konfirmasi') + '</button>';
+    }
     return '<div class="flex gap-2 ' + (penuh ? 'flex-wrap' : 'justify-end') + '">' + b + '</div>';
   }
   function barisTabel(r) {
@@ -241,7 +244,7 @@
     switch (a) {
       case 'buat-bc': formBC(); break;
       case 'edit-bc': formBC(cariBarang(id)); break;
-      case 'konfirmasi': formKonfirmasi(cariBarang(id)); break;
+      case 'konfirmasi': var rk = cariBarang(id); if (U.terkunciTr(rk, Sesi.me.role)) { U.toast('Konfirmasi sudah terkunci (lebih dari ' + U.BATAS_UBAH_TR + ' hari).', 'err'); break; } formKonfirmasi(rk); break;
       case 'detail-t1': detailT1(cariBarang(id)); break;
       case 'detail-kartu': var d = el.nextElementSibling, buka = d.classList.toggle('hidden') === false; el.setAttribute('aria-expanded', String(buka)); el.innerHTML = '<span>' + (buka ? 'Sembunyikan detail' : 'Lihat detail') + '</span>' + ic(buka ? 'chevron-up' : 'chevron-down'); break;
       case 'muat-lagi-t1': HST.tabel1.tampil = (HST.tabel1.tampil || (U.mobile() ? 20 : 100)) + (U.mobile() ? 20 : 100); $('#daftarT1').innerHTML = daftarT1(); break;
