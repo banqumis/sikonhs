@@ -148,6 +148,15 @@
   function kartuVideo(r) {
     return '<div class="card overflow-hidden">' + U.ytThumb(r.yt, r.Judul) + (r.Judul ? '<div class="p-3 font-semibold text-slate-900">' + esc(r.Judul) + '</div>' : '') + '</div>';
   }
+  function kartuTautan(r) {
+    var pl = U.platform(r.url);
+    var atas = r.sampul ? '<div class="aspect-[16/9] bg-slate-100 overflow-hidden"><img loading="lazy" decoding="async" class="w-full h-full object-cover" alt="" src="' + esc(U.srcFoto(r.sampul)) + '"></div>'
+      : '<div class="aspect-[16/9] grid place-items-center ' + pl.kelas + '">' + ic(pl.ikon, '!w-12 !h-12') + '</div>';
+    return '<a class="card overflow-hidden flex flex-col hover:shadow-md transition-shadow" target="_blank" rel="noopener noreferrer" href="' + esc(r.url) + '" aria-label="Buka ' + esc(r.Judul) + ' di ' + esc(pl.nama) + ' (tab baru)" data-tautan>' + atas +
+      '<div class="p-4 flex-1 flex flex-col gap-2"><span class="pill self-start ' + pl.kelas + '">' + ic(pl.ikon) + esc(pl.nama) + '</span><h3 class="font-bold text-slate-900 break-words">' + esc(r.Judul) + '</h3>' +
+      (r.ket ? '<p class="text-sm text-slate-600 line-clamp-3 break-words">' + esc(r.ket) + '</p>' : '') +
+      '<div class="mt-auto pt-2 flex items-center justify-between gap-3 text-sm"><span class="text-slate-500 truncate">' + esc(pl.host) + '</span><span class="inline-flex items-center gap-1 font-semibold text-brand shrink-0">Buka' + ic('external-link') + '</span></div></div></a>';
+  }
   function tataTertib(r) {
     var baris = String(r.Isi || '').split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean), bernomor = baris.length > 1 && baris.every(function (x) { return /^\d+[.)]\s/.test(x); });
     var isi = bernomor ? '<ol class="list-decimal pl-5 space-y-3">' + baris.map(function (x) { return '<li>' + esc(x.replace(/^\d+[.)]\s+/, '')) + '</li>'; }).join('') + '</ol>' : baris.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('');
@@ -158,7 +167,7 @@
     muat: function () { return [['getPengumuman', {}], ['getConfig', {}]]; },
     render: function (ctx) {
       return Promise.all([Q('getPengumuman', {}), Q('getConfig', {}, { ttl: 3600e3 })]).then(function (h) {
-        var rows = h[0].rows, vid = rows.filter(function (r) { return r.Tipe === 'video' && r.yt; }), foto = rows.filter(function (r) { return r.Tipe === 'foto'; }), teks = rows.filter(function (r) { return r.Tipe === 'teks'; });
+        var rows = h[0].rows, vid = rows.filter(function (r) { return r.Tipe === 'video' && r.yt; }), foto = rows.filter(function (r) { return r.Tipe === 'foto'; }), teks = rows.filter(function (r) { return r.Tipe === 'teks'; }), tautan = rows.filter(function (r) { return r.Tipe === 'tautan' && r.url; });
         var masuk = Sesi.token ? '<a class="btn bg-white text-brand hover:bg-blue-50 min-w-[220px]" href="#/tabel1">' + ic('table-2') + 'Buka Aplikasi</a>' :
           '<div id="gBtn" class="min-h-[44px] w-full sm:w-[300px] flex justify-center"></div><a class="btn bg-white text-brand hover:bg-blue-50 w-full sm:w-auto sm:min-w-[120px]" href="#/daftar">' + ic('user-plus') + 'Daftar</a>';
         return '<section class="bg-gradient-to-b from-slate-900 to-[#0b1a4a] text-white"><div class="max-w-5xl mx-auto px-4 py-10 md:py-14 text-center" style="padding-top:max(2.5rem,env(safe-area-inset-top))">' +
@@ -168,6 +177,7 @@
           '<div class="max-w-5xl mx-auto px-4 py-8 md:py-10 space-y-10">' +
           (vid.length ? '<section><h2 class="text-xl font-bold text-slate-900 mb-4">Video Pengumuman &amp; Panduan</h2><div class="grid gap-4 sm:grid-cols-2">' + vid.map(kartuVideo).join('') + '</div></section>' : '') +
           (foto.length ? '<section><h2 class="text-xl font-bold text-slate-900 mb-4">Foto Kegiatan</h2><div class="grid grid-cols-2 md:grid-cols-4 gap-3">' + foto.map(function (r) { return '<button type="button" data-aksi="foto" data-src="' + esc(U.srcFoto(r.Isi)) + '" class="block rounded-card overflow-hidden border border-subtle bg-slate-100 aspect-[4/3]" aria-label="' + esc(r.Judul || 'Foto kegiatan') + '"><img loading="lazy" decoding="async" class="w-full h-full object-cover" alt="' + esc(r.Judul || 'Foto kegiatan') + '" src="' + esc(U.srcFoto(r.Isi)) + '"></button>'; }).join('') + '</div></section>' : '') +
+          (tautan.length ? '<section><h2 class="text-xl font-bold text-slate-900 mb-4">Tautan &amp; Informasi Lainnya</h2><div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">' + tautan.map(kartuTautan).join('') + '</div></section>' : '') +
           teks.map(tataTertib).join('') +
           (!rows.length ? '<div class="card p-8 text-center text-slate-500">Belum ada pengumuman.</div>' : '') + '</div>';
       });

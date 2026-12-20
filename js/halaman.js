@@ -195,11 +195,11 @@
   };
 
   /* ====================================================================== KELOLA PENGUMUMAN */
-  var IKON_TIPE = { video: 'video', foto: 'image', teks: 'type' };
+  var IKON_TIPE = { video: 'video', foto: 'image', teks: 'type', tautan: 'link' };
   function daftarPeng() {
     if (!PENG.length) return kosong('Belum ada pengumuman. Klik "Tambah Pengumuman".');
     return '<div class="space-y-3">' + PENG.map(function (r, i) {
-      var on = r.Aktif === 'Ya', isi = r.Tipe === 'foto' ? '<img loading="lazy" alt="" class="w-16 h-12 object-cover rounded border border-subtle" src="' + esc(U.srcFoto(r.Isi)) + '">' : '';
+      var on = r.Aktif === 'Ya', isi = (r.Tipe === 'foto' || (r.Tipe === 'tautan' && r.sampul)) ? '<img loading="lazy" alt="" class="w-16 h-12 object-cover rounded border border-subtle" src="' + esc(U.srcFoto(r.Tipe === 'foto' ? r.Isi : r.sampul)) + '">' : '';
       return '<article class="card p-3 md:p-4 flex flex-col md:flex-row md:items-center gap-3"><div class="flex items-center gap-3 min-w-0 flex-1"><span class="pill-gray shrink-0">' + ic(IKON_TIPE[r.Tipe]) + esc(r.Tipe) + '</span>' + isi + '<div class="min-w-0"><div class="font-bold text-slate-900 break-words">' + esc(r.Judul || '(tanpa judul)') + '</div><div class="text-sm text-slate-600 line-clamp-2 break-all">' + esc(r.Isi) + '</div></div></div>' +
         '<div class="flex items-center gap-2 flex-wrap md:shrink-0"><button type="button" role="switch" aria-checked="' + on + '" class="sw" data-aksi="aktif-peng" data-id="' + r.ID + '" aria-label="Tampilkan ' + esc(r.Judul || 'pengumuman') + '"></button><span class="text-sm font-semibold w-20 ' + (on ? 'text-emerald-700' : 'text-slate-500') + '">' + (on ? 'Tampil' : 'Disembunyikan') + '</span>' +
         '<button type="button" class="btn-secondary btn-sm !px-2.5" data-aksi="naik-peng" data-id="' + r.ID + '" aria-label="Naikkan urutan"' + (i === 0 ? ' disabled' : '') + '>' + ic('arrow-up') + '</button><button type="button" class="btn-secondary btn-sm !px-2.5" data-aksi="turun-peng" data-id="' + r.ID + '" aria-label="Turunkan urutan"' + (i === PENG.length - 1 ? ' disabled' : '') + '>' + ic('arrow-down') + '</button>' +
@@ -216,20 +216,21 @@
     }
   };
   function simpanPeng(r, patch, pesan) {
-    var p = { ID: r.ID, Tipe: r.Tipe, Isi: r.Isi, Judul: r.Judul, Urutan: r.Urutan, Aktif: r.Aktif }; Object.keys(patch).forEach(function (k) { p[k] = patch[k]; });
+    var p = { ID: r.ID, Tipe: r.Tipe, Isi: r.Isi, Judul: r.Judul, Urutan: r.Urutan, Aktif: r.Aktif, Ket: r.ket || '', Sampul: r.sampul || '' }; Object.keys(patch).forEach(function (k) { p[k] = patch[k]; });
     return T('savePengumuman', p, { sesudah: [['getPengumumanAdmin', {}]] }).then(function () { if (pesan) U.toast(pesan, 'ok'); Router.muatUlang(); }, function (er) { U.toast(er.message, 'err'); });
   }
   function formPeng(r) {
     r = r || { Tipe: 'video', Aktif: 'Ya' }; var baru = !r.ID;
-    var petunjuk = { video: 'Tempel tautan YouTube (youtube.com/watch?v=…, youtu.be/…, atau /shorts/…).', foto: 'Tempel URL foto atau unggah dari perangkat.', teks: 'Satu butir per baris. Awali dengan "1." untuk daftar bernomor.' };
+    var petunjuk = { tautan: 'Tempel tautan lengkap (Instagram, TikTok, Facebook, X, WhatsApp, Google Drive, berita, atau situs lain). Judul wajib diisi.', video: 'Tempel tautan YouTube (youtube.com/watch?v=…, youtu.be/…, atau /shorts/…).', foto: 'Tempel URL foto atau unggah dari perangkat.', teks: 'Satu butir per baris. Awali dengan "1." untuk daftar bernomor.' };
     U.modal({
       judul: baru ? 'Tambah Pengumuman' : 'Edit Pengumuman', simpan: 'Simpan',
-      isi: '<div class="grid md:grid-cols-2 gap-4"><div><label class="lbl" for="pTipe">Tipe</label><select id="pTipe" name="Tipe" class="field"><option value="video">Video YouTube</option><option value="foto">Foto</option><option value="teks">Teks (Tata Tertib)</option></select></div>' + fld('Judul / Keterangan', 'Judul', r.Judul, { maks: 150 }) +
+      isi: '<div class="grid md:grid-cols-2 gap-4"><div><label class="lbl" for="pTipe">Tipe</label><select id="pTipe" name="Tipe" class="field"><option value="video">Video YouTube</option><option value="foto">Foto</option><option value="teks">Teks (Tata Tertib)</option><option value="tautan">Tautan (media sosial / lainnya)</option></select></div>' + fld('Judul / Keterangan', 'Judul', r.Judul, { maks: 150 }) +
         '<div class="md:col-span-2"><label class="lbl" for="f_Isi">Isi <span class="text-red-600">*</span></label><textarea id="f_Isi" name="Isi" class="field" rows="5" maxlength="5000">' + esc(r.Isi || '') + '</textarea><p class="text-xs text-slate-500 mt-1" id="pBantu">' + petunjuk[r.Tipe] + '</p><div id="pUnggah" class="mt-2 ' + (r.Tipe === 'foto' ? '' : 'hidden') + '">' + unggahFoto('pengumuman', 'Isi') + '</div></div>' +
+        '<div id="pTautan" class="md:col-span-2 space-y-4 ' + (r.Tipe === 'tautan' ? '' : 'hidden') + '">' + fld('Keterangan singkat (opsional)', 'Ket', r.ket, { area: 1, baris: 2, maks: 200 }) + fld('Foto sampul (opsional)', 'Sampul', r.sampul, { maks: 500, ph: 'https://… atau unggah di bawah', bantu: 'Bila kosong, kartu memakai ikon platform.' }) + unggahFoto('pengumuman', 'Sampul') + '</div>' +
         '<div class="md:col-span-2 flex items-center gap-3"><button type="button" role="switch" aria-checked="' + (r.Aktif === 'Ya') + '" class="sw" id="pAktif" aria-label="Tampilkan di halaman depan"></button><span class="text-sm font-semibold text-slate-700">Tampilkan di halaman depan</span></div></div>',
       onSubmit: function (f) {
         var isi = f.elements.Isi.value.trim(); if (!isi) { f.elements.Isi.focus(); throw new Error('Isi wajib diisi.'); }
-        var p = { ID: r.ID || 0, Tipe: f.elements.Tipe.value, Judul: f.elements.Judul.value.trim(), Isi: isi, Aktif: $('#pAktif').getAttribute('aria-checked') === 'true' ? 'Ya' : 'Tidak' }; if (r.Urutan !== undefined) p.Urutan = r.Urutan;
+        var p = { ID: r.ID || 0, Tipe: f.elements.Tipe.value, Judul: f.elements.Judul.value.trim(), Isi: isi, Aktif: $('#pAktif').getAttribute('aria-checked') === 'true' ? 'Ya' : 'Tidak', Ket: f.elements.Ket ? f.elements.Ket.value.trim() : '', Sampul: f.elements.Sampul ? f.elements.Sampul.value.trim() : '' }; if (r.Urutan !== undefined) p.Urutan = r.Urutan;
         return T('savePengumuman', p, { sesudah: [['getPengumumanAdmin', {}]] }).then(function () { U.toast('Pengumuman tersimpan.', 'ok'); Router.muatUlang(); });
       }
     });
@@ -281,12 +282,12 @@
     else if (t.name === 'HS_Validasi' && ev === 'input' && aktif && $('#prevPendapat')) {
       var a = String(aktif.HS_sementara || '').replace(/\D/g, ''), b = t.value.replace(/\D/g, ''); $('#prevPendapat').innerHTML = pil(a && b ? (a === b ? 'SAMA' : 'BERBEDA') : '');
     }
-    else if (t.id === 'pTipe' && ev === 'change') { var ph = aktif && aktif.petunjuk; if (ph) $('#pBantu').textContent = ph[t.value]; $('#pUnggah').classList.toggle('hidden', t.value !== 'foto'); }
+    else if (t.id === 'pTipe' && ev === 'change') { var ph = aktif && aktif.petunjuk; if (ph) $('#pBantu').textContent = ph[t.value]; $('#pUnggah').classList.toggle('hidden', t.value !== 'foto'); $('#pTautan').classList.toggle('hidden', t.value !== 'tautan'); }
     else if (t.hasAttribute && t.hasAttribute('data-unggah') && ev === 'change' && t.files && t.files[0]) {
       var st = t.parentElement.querySelector('[data-status]'), f = t.form, tg = f.elements[t.getAttribute('data-target')], berkas = t.files[0]; t.value = '';
       st.textContent = 'Mengompres foto…'; st.className = 'text-xs text-slate-500';
       U.kompresFoto(berkas).then(function (x) { st.textContent = 'Mengunggah (' + Math.round(x.ukuran / 1024) + ' KB)…'; return T('uploadFoto', { tujuan: t.getAttribute('data-tujuan'), mime: x.mime, base64: x.base64 }); }).then(function (d) {
-        tg.value = (tg.value.trim() ? tg.value.replace(/\s+$/, '') + '\n' : '') + d.url; st.textContent = 'Foto terunggah ✓ tautan ditambahkan.'; st.className = 'text-xs text-emerald-700 font-semibold';
+        tg.value = tg.tagName === 'INPUT' ? d.url : (tg.value.trim() ? tg.value.replace(/\s+$/, '') + '\n' : '') + d.url; st.textContent = 'Foto terunggah ✓ tautan ditambahkan.'; st.className = 'text-xs text-emerald-700 font-semibold';
       }).catch(function (er) { st.textContent = er.message; st.className = 'text-xs text-red-700 font-semibold'; });
     }
   };
