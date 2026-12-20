@@ -151,6 +151,6 @@
 
   /* ---------- logo ---------- */
   U.logos = function (ukuran) {
-    return '<div class="logos logos-' + ukuran + '"><img class="l1" src="assets/logo_bc.png" alt="Logo Bea Cukai" decoding="async"><img class="l2" src="assets/logo_hlp.jpg" alt="Logo HLP Jakarta City Airport" decoding="async"><img class="l3" src="assets/logo_trakindo.jpg" alt="Logo Trakindo CAT" decoding="async"></div>';
+    return '<div class="logos logos-' + ukuran + '"><img class="l1" src="assets/logo_bc.png?v=2" alt="Logo Bea Cukai" decoding="async"><img class="l2" src="assets/logo_hlp.jpg" alt="Logo HLP Jakarta City Airport" decoding="async"><img class="l3" src="assets/logo_trakindo.jpg" alt="Logo Trakindo CAT" decoding="async"></div>';
   };
 })();
