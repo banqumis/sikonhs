@@ -39,6 +39,24 @@
   U.tglPendek = function (s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? +m[3] + ' ' + BLN[+m[2] - 1] + ' ' + m[1] : (s || '-'); };
   U.tglIso = function (s) { return /^\d{4}-\d{2}-\d{2}/.test(s || '') ? s.slice(0, 10) : (s || '-'); };
 
+  /* ---------- platform tautan (ikon & warna dipilih otomatis dari alamat) ---------- */
+  var PLAT = [
+    [/(^|\.)instagram\.com$/, 'Instagram', 'instagram', 'bg-gradient-to-br from-fuchsia-600 via-rose-500 to-amber-400 text-white'],
+    [/(^|\.)tiktok\.com$/, 'TikTok', 'music', 'bg-slate-900 text-white'],
+    [/(^|\.)(facebook\.com|fb\.com|fb\.watch)$/, 'Facebook', 'facebook', 'bg-[#1877F2] text-white'],
+    [/(^|\.)(x\.com|twitter\.com)$/, 'X (Twitter)', 'twitter', 'bg-slate-900 text-white'],
+    [/(^|\.)(youtube\.com|youtu\.be)$/, 'YouTube', 'youtube', 'bg-red-600 text-white'],
+    [/(^|\.)linkedin\.com$/, 'LinkedIn', 'linkedin', 'bg-[#0A66C2] text-white'],
+    [/(^|\.)(wa\.me|whatsapp\.com)$/, 'WhatsApp', 'message-circle', 'bg-emerald-600 text-white'],
+    [/(^|\.)(t\.me|telegram\.me)$/, 'Telegram', 'send', 'bg-sky-500 text-white'],
+    [/(^|\.)(drive\.google\.com|docs\.google\.com)$/, 'Google Drive / Docs', 'file-text', 'bg-amber-500 text-white']
+  ];
+  U.platform = function (url) {
+    var host = ''; try { host = new URL(url).hostname.toLowerCase().replace(/^www\./, ''); } catch (e) { }
+    for (var i = 0; i < PLAT.length; i++) if (PLAT[i][0].test(host)) return { nama: PLAT[i][1], ikon: PLAT[i][2], kelas: PLAT[i][3], host: host };
+    return { nama: 'Tautan', ikon: 'globe', kelas: 'bg-slate-700 text-white', host: host || url };
+  };
+
   /* ---------- tautan & media ---------- */
   var RE_URL = /https?:\/\/[^\s<>"']+/gi;
   function potong(u) { var t = ''; while (/[.,;:!?)\]]$/.test(u)) { t = u.slice(-1) + t; u = u.slice(0, -1); } return [u, t]; }
