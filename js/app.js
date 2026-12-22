@@ -107,13 +107,23 @@
         google.accounts.id.renderButton(el, { type: 'standard', theme: 'filled_blue', size: 'large', text: teks || 'signin_with', shape: 'rectangular', logo_alignment: 'left', width: Math.min(300, Math.max(220, el.parentElement ? el.parentElement.clientWidth - 8 : 280)), locale: 'id' });
       }, function (er) { el.innerHTML = '<p class="text-sm text-red-200 bg-red-900/40 rounded-lg px-3 py-2">' + esc(er.message) + '</p>'; });
     },
-    /** Tombol Microsoft hanya muncul bila MS_CLIENT_ID sudah diisi di server */
+    /** Form email kantor (kode 6 angka); muncul hanya bila server sudah mendukung */
     tombolMs: function (el) {
       if (!el) return;
       Q('getConfig', {}, { ttl: 3600e3 }).then(function (c) {
-        if (!c.msClientId || !el.isConnected) return;
-        el.innerHTML = '<button type="button" class="btn bg-white text-slate-900 border border-slate-300 hover:bg-slate-50 w-full min-h-[44px]">' + ic('mail') + 'Masuk dengan email kantor (Microsoft)</button>';
-        el.firstChild.addEventListener('click', function () { MS.mulai(c.msClientId).catch(function () { Auth.galat('Login Microsoft tidak dapat dimulai di peramban ini.'); }); });
+        if (!c.domainKantor || !el.isConnected) return;
+        el.innerHTML = '<form class="bg-white rounded-card border border-subtle p-3 space-y-2 text-left w-full sm:w-[300px]" novalidate><label class="lbl" for="okMail">Atau masuk dengan email kantor</label><input id="okMail" type="email" class="field text-slate-900" autocomplete="email" placeholder="nama@' + esc(c.domainKantor[0]) + '"><input id="okKode" class="field text-slate-900 hidden" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Kode 6 angka" aria-label="Kode 6 angka"><p id="okInfo" class="text-xs text-slate-600" role="status"></p><button type="submit" class="btn-primary w-full">Kirim kode</button></form>';
+        var f = el.firstChild, mail = $('#okMail', f), kode = $('#okKode', f), info = $('#okInfo', f), b = $('button', f), tahap = 1;
+        mail.addEventListener('input', function () { tahap = 1; kode.classList.add('hidden'); b.textContent = 'Kirim kode'; info.textContent = ''; });
+        f.addEventListener('submit', function (e) {
+          e.preventDefault(); b.disabled = true; info.textContent = 'Mohon tunggu…';
+          var email = mail.value.trim();
+          var janji = tahap === 1 ? T('mintaKode', { email: email }).then(function () {
+            tahap = 2; kode.value = ''; kode.classList.remove('hidden'); kode.focus(); b.textContent = 'Masuk';
+            info.textContent = 'Kode dikirim. Cek kotak masuk dan folder Spam. Berlaku 10 menit.';
+          }) : T('cekKode', { email: email, kode: kode.value.trim() }).then(function (d) { info.textContent = ''; return Auth.masuk(d.bukti, 'email'); });
+          janji.then(function () { b.disabled = false; }, function (er) { b.disabled = false; info.textContent = er.message; });
+        });
       }, function () { });
     },
     onCred: function (resp) { if (resp && resp.credential) Auth.masuk(resp.credential); },
