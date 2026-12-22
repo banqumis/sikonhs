@@ -107,6 +107,15 @@
         google.accounts.id.renderButton(el, { type: 'standard', theme: 'filled_blue', size: 'large', text: teks || 'signin_with', shape: 'rectangular', logo_alignment: 'left', width: Math.min(300, Math.max(220, el.parentElement ? el.parentElement.clientWidth - 8 : 280)), locale: 'id' });
       }, function (er) { el.innerHTML = '<p class="text-sm text-red-200 bg-red-900/40 rounded-lg px-3 py-2">' + esc(er.message) + '</p>'; });
     },
+    /** Tombol Microsoft hanya muncul bila MS_CLIENT_ID sudah diisi di server */
+    tombolMs: function (el) {
+      if (!el) return;
+      Q('getConfig', {}, { ttl: 3600e3 }).then(function (c) {
+        if (!c.msClientId || !el.isConnected) return;
+        el.innerHTML = '<button type="button" class="btn bg-white text-slate-900 border border-slate-300 hover:bg-slate-50 w-full min-h-[44px]">' + ic('mail') + 'Masuk dengan email kantor (Microsoft)</button>';
+        el.firstChild.addEventListener('click', function () { MS.mulai(c.msClientId).catch(function () { Auth.galat('Login Microsoft tidak dapat dimulai di peramban ini.'); }); });
+      }, function () { });
+    },
     onCred: function (resp) { if (resp && resp.credential) Auth.masuk(resp.credential); },
     galat: function (pesan) { var e = $('#masukGalat'); if (e) { e.textContent = pesan; e.classList.remove('hidden'); } else U.toast(pesan, 'err'); },
     sesudahMasuk: function (res) {
@@ -117,17 +126,17 @@
       shellAktif = ''; if (location.hash === '#/tabel1') Router.tampilkan(); else location.hash = '#/tabel1';
       if (!boot || !boot.success) Sesi.muatBoot();
     },
-    masuk: function (idToken) {
+    masuk: function (idToken, penyedia) {
       var e = $('#masukGalat'); if (e) e.classList.add('hidden'); Data.hapusSemua();
       var tb = $('#aksiMasuk'); if (tb) tb.classList.add('opacity-50', 'pointer-events-none');
-      return T('loginGoogle', { idToken: idToken }, { lengkap: true, sesudah: [['boot', {}], ['getTabel1Data', {}], ['getTabel2Data', {}]] }).then(Auth.sesudahMasuk, function (er) {
+      return T('loginGoogle', { idToken: idToken, penyedia: penyedia }, { lengkap: true, sesudah: [['boot', {}], ['getTabel1Data', {}], ['getTabel2Data', {}]] }).then(Auth.sesudahMasuk, function (er) {
         if (tb) tb.classList.remove('opacity-50', 'pointer-events-none');
-        if (er.code === 'BELUM_TERDAFTAR') { pendingReg = { idToken: idToken, email: er.data.email, nama: er.data.nama }; if (location.hash === '#/daftar') Router.tampilkan(); else location.hash = '#/daftar'; U.toast('Email belum terdaftar. Lengkapi pendaftaran.', 'info'); return; }
+        if (er.code === 'BELUM_TERDAFTAR') { pendingReg = { idToken: idToken, penyedia: penyedia, email: er.data.email, nama: er.data.nama }; if (location.hash === '#/daftar') Router.tampilkan(); else location.hash = '#/daftar'; U.toast('Email belum terdaftar. Lengkapi pendaftaran.', 'info'); return; }
         Auth.galat(er.message);
       });
     },
     daftar: function (f) {
-      var p = { idToken: pendingReg.idToken, nama: f.nama.value.trim(), asalKantor: f.asal.value };
+      var p = { idToken: pendingReg.idToken, penyedia: pendingReg.penyedia, nama: f.nama.value.trim(), asalKantor: f.asal.value };
       return T('registerUser', p, { lengkap: true, sesudah: [['boot', {}], ['getTabel1Data', {}], ['getTabel2Data', {}]] }).then(function (res) { Auth.sesudahMasuk(res); }, function (er) {
         if (er.code === 'TOKEN_INVALID') { pendingReg = null; Router.tampilkan(); U.toast(er.message, 'err'); return false; }
         if (er.code === 'SUDAH_ADA') { pendingReg = null; Router.tampilkan(); }
@@ -169,7 +178,7 @@
       return Promise.all([Q('getPengumuman', {}), Q('getConfig', {}, { ttl: 3600e3 })]).then(function (h) {
         var rows = h[0].rows, vid = rows.filter(function (r) { return r.Tipe === 'video' && r.yt; }), foto = rows.filter(function (r) { return r.Tipe === 'foto'; }), teks = rows.filter(function (r) { return r.Tipe === 'teks'; }), tautan = rows.filter(function (r) { return r.Tipe === 'tautan' && r.url; });
         var masuk = Sesi.token ? '<a class="btn bg-white text-brand hover:bg-blue-50 min-w-[220px]" href="#/tabel1">' + ic('table-2') + 'Buka Aplikasi</a>' :
-          '<div id="gBtn" class="min-h-[44px] w-full sm:w-[300px] flex justify-center"></div><a class="btn bg-white text-brand hover:bg-blue-50 w-full sm:w-auto sm:min-w-[120px]" href="#/daftar">' + ic('user-plus') + 'Daftar</a>';
+          '<div id="gBtn" class="min-h-[44px] w-full sm:w-[300px] flex justify-center"></div><div id="msBtn" class="w-full sm:w-auto empty:hidden"></div><a class="btn bg-white text-brand hover:bg-blue-50 w-full sm:w-auto sm:min-w-[120px]" href="#/daftar">' + ic('user-plus') + 'Daftar</a>';
         return '<section class="bg-gradient-to-b from-slate-900 to-[#0b1a4a] text-white"><div class="max-w-5xl mx-auto px-4 py-10 md:py-14 text-center" style="padding-top:max(2.5rem,env(safe-area-inset-top))">' +
           '<div class="inline-block bg-white rounded-2xl px-5 py-3 shadow-lg">' + U.logos('hero') + '</div>' +
           '<h1 class="text-4xl md:text-5xl font-bold mt-6">SiKonHS</h1><p class="text-xl md:text-2xl font-semibold text-slate-100 mt-1">Sistem Konfirmasi HS</p><p class="text-sm text-slate-300 mt-1">Bea Cukai Halim &amp; PT Trakindo Utama</p>' +
@@ -182,7 +191,7 @@
           (!rows.length ? '<div class="card p-8 text-center text-slate-500">Belum ada pengumuman.</div>' : '') + '</div>';
       });
     },
-    setelah: function () { if (!Sesi.token) Auth.tombol($('#gBtn'), 'signin_with'); }
+    setelah: function () { if (!Sesi.token) { Auth.tombol($('#gBtn'), 'signin_with'); Auth.tombolMs($('#msBtn')); } }
   };
 
   /* ---------- Registrasi ---------- */
@@ -194,16 +203,16 @@
         var kantor = (c.kantor || []).map(function (k) { return '<option value="' + esc(k) + '">' + esc(k) + '</option>'; }).join('');
         var kepala = '<div class="bg-slate-900 min-h-screen py-8 px-4" style="padding-top:max(2rem,env(safe-area-inset-top))"><div class="max-w-md mx-auto"><div class="text-center mb-6"><div class="inline-block bg-white rounded-2xl px-5 py-3 shadow-lg">' + U.logos('hero') + '</div><h1 class="text-3xl font-bold text-white mt-5">SiKonHS</h1><p class="text-slate-300">Sistem Konfirmasi HS</p></div>';
         var kaki = '<p class="text-center mt-5"><a class="text-slate-300 underline" href="#/pengumuman">← Kembali ke Pengumuman</a></p></div></div>';
-        if (!pendingReg) return kepala + '<div class="bg-white rounded-login shadow-xl p-6 space-y-4 text-center"><h2 class="text-xl font-bold text-slate-900">Daftar Akun Baru</h2><p class="text-slate-600 text-sm">Pilih akun Google (<b>@gmail.com</b>) yang akan Anda gunakan. Tidak perlu membuat kata sandi.</p><div id="aksiMasuk"><div id="gBtn" class="min-h-[44px] flex justify-center"></div></div><p id="masukGalat" class="hidden text-sm text-red-700 bg-red-50 rounded-lg px-3 py-2" role="alert"></p><p class="text-xs text-slate-500">Akun baru otomatis berstatus <b>Tamu (hanya lihat)</b>. Hak mengisi data diberikan oleh admin.</p></div>' + kaki;
+        if (!pendingReg) return kepala + '<div class="bg-white rounded-login shadow-xl p-6 space-y-4 text-center"><h2 class="text-xl font-bold text-slate-900">Daftar Akun Baru</h2><p class="text-slate-600 text-sm">Pilih akun <b>Gmail</b> atau <b>email kantor</b> yang akan Anda gunakan. Tidak perlu membuat kata sandi.</p><div id="aksiMasuk"><div id="gBtn" class="min-h-[44px] flex justify-center"></div><div id="msBtn" class="mt-3 empty:hidden"></div></div><p id="masukGalat" class="hidden text-sm text-red-700 bg-red-50 rounded-lg px-3 py-2" role="alert"></p><p class="text-xs text-slate-500">Akun baru otomatis berstatus <b>Tamu (hanya lihat)</b>. Hak mengisi data diberikan oleh admin.</p></div>' + kaki;
         return kepala + '<form id="formDaftar" class="bg-white rounded-login shadow-xl p-6 space-y-4" novalidate><h2 class="text-xl font-bold text-slate-900">Lengkapi Pendaftaran</h2>' +
           '<div><label class="lbl" for="rgNama">Nama Lengkap <span class="text-red-600">*</span></label><input id="rgNama" name="nama" class="field" autocomplete="name" maxlength="100" value="' + esc(pendingReg.nama) + '" required></div>' +
           '<div><label class="lbl" for="rgAsal">Asal Kantor <span class="text-red-600">*</span></label><select id="rgAsal" name="asal" class="field" required><option value="">— Pilih asal kantor —</option>' + kantor + '</select></div>' +
-          '<div><label class="lbl" for="rgMail">Alamat Gmail</label><div class="relative"><input id="rgMail" class="field bg-slate-100 pr-10 text-slate-600" value="' + esc(pendingReg.email) + '" disabled><span class="absolute right-3 top-3 text-emerald-600" title="Terverifikasi Google">' + ic('badge-check') + '</span></div><p class="text-xs text-slate-500 mt-1">Terisi otomatis dari akun Google dan tidak dapat diubah.</p></div>' +
+          '<div><label class="lbl" for="rgMail">Alamat Email</label><div class="relative"><input id="rgMail" class="field bg-slate-100 pr-10 text-slate-600" value="' + esc(pendingReg.email) + '" disabled><span class="absolute right-3 top-3 text-emerald-600" title="Terverifikasi">' + ic('badge-check') + '</span></div><p class="text-xs text-slate-500 mt-1">Terisi otomatis dari akun yang dipakai masuk dan tidak dapat diubah.</p></div>' +
           '<p class="text-sm text-red-700 font-semibold hidden" id="rgGalat" role="alert"></p><button type="submit" class="btn-primary w-full">' + ic('user-plus') + 'Daftar &amp; Masuk</button></form>' + kaki;
       });
     },
     setelah: function () {
-      if (!pendingReg) Auth.tombol($('#gBtn'), 'signup_with');
+      if (!pendingReg) { Auth.tombol($('#gBtn'), 'signup_with'); Auth.tombolMs($('#msBtn')); }
       var f = $('#formDaftar'); if (!f) return;
       f.addEventListener('submit', function (e) {
         e.preventDefault(); var g = $('#rgGalat'), b = $('button[type=submit]', f); g.classList.add('hidden');
@@ -249,7 +258,11 @@
     gambarUlang: function () { shellAktif = ''; Router.tampilkan(); },
     mulai: function () {
       API.hangatkan();
-      if (Sesi.muat()) {
+      var ms = MS.tangkap();                                 // kembali dari halaman login Microsoft
+      if (ms) {
+        Router.tampilkan(); U.toast('Memproses login Microsoft…', 'info');
+        ms.then(function (t) { Auth.masuk(t, 'microsoft'); }, function (er) { U.toast(er.message, 'err'); });
+      } else if (Sesi.muat()) {
         var b = Sesi.bootTersimpan();
         if (b) {                                            // F5 tanpa menunggu: kerangka + data dari sesi tersimpan
           Sesi.bootData = b; Data.pulihkanSesi(); Router.tampilkan();
