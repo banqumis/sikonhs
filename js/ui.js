@@ -17,6 +17,7 @@
   U.BATAS_UBAH_TR = 3;
   /** Trakindo tidak dapat mengubah konfirmasi lebih dari 3 hari setelah Tgl Konfirmasi (BC & admin bebas). */
   U.terkunciTr = function (r, role) { if (role !== 'trakindo' || !r.Tgl_konfirmasi) return false; var h = U.hitungHari(r.Tgl_konfirmasi, ''); return h.n !== null && h.n > U.BATAS_UBAH_TR; };
+  U.terkunciJawab = function (r, role) { if (role !== 'trakindo' || !r.isi_jawaban || !r.Tgl_jawaban) return false; var h = U.hitungHari(r.Tgl_jawaban, ''); return h.n !== null && h.n > U.BATAS_UBAH_TR; };
   U.can = { bc: function (r) { return r === 'bea_cukai' || r === 'super_user'; }, tr: function (r) { return r === 'trakindo' || r === 'super_user'; } };
 
   /* ---------- tanggal & Hari Berjalan (kalender WIB) ---------- */
